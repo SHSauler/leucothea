@@ -58,8 +58,13 @@ def loc_of(loc):
         return ""
 
 
-# --- generic SARIF (semgrep, checkov, gosec, trivy) ---
+# --- generic SARIF (checkov, gosec; semgrep/trivy prefer their JSON, see below) ---
 for p in glob.glob(os.path.join(OUT, "*.sarif")):
+    base = os.path.basename(p)
+    if base in ("semgrep.sarif", "trivy.sarif", "findings.sarif") and (
+            base == "findings.sarif" or os.path.exists(
+                os.path.join(OUT, base.replace(".sarif", ".json")))):
+        continue
     tag = os.path.basename(p).replace(".sarif", "")
     try:
         d = json.load(open(p))
@@ -71,6 +76,34 @@ for p in glob.glob(os.path.join(OUT, "*.sarif")):
             locs = r.get("locations", []) or [{}]
             add(tag, r.get("ruleId", "?", ), r.get("level", "?"), "",
                 loc_of(locs[0]), r.get("message", {}).get("text", ""))
+
+# --- semgrep.json (authoritative severity; SARIF lacks levels) ---
+sp = os.path.join(OUT, "semgrep.json")
+if os.path.exists(sp):
+    try:
+        for r in json.load(open(sp)).get("results", []):
+            sev = {"ERROR": "high", "WARNING": "medium", "INFO": "info"}.get(
+                r.get("extra", {}).get("severity", ""), "info")
+            add("semgrep", r.get("check_id", "?"), sev, "",
+                f"{r.get('path','')}:{r.get('start',{}).get('line','')}",
+                (r.get("extra", {}).get("message", "") or "")[:300])
+    except Exception as e:
+        print("skip semgrep.json", e)
+
+# --- trivy.json (authoritative severity; SARIF levels are all note) ---
+tp = os.path.join(OUT, "trivy.json")
+if os.path.exists(tp):
+    try:
+        for res in json.load(open(tp)).get("Results", []):
+            for v in res.get("Vulnerabilities", []) or []:
+                add("trivy", v.get("VulnerabilityID", "?"), v.get("Severity", "?"), "",
+                    f"{res.get('Target','')} :: {v.get('PkgName','')}@{v.get('InstalledVersion','')}",
+                    v.get("Title", "") or v.get("PrimaryURL", ""))
+            for m in res.get("Secrets", []) or []:
+                add("trivy", f"secret:{m.get('RuleID','?')}", "high", "",
+                    f"{res.get('Target','')}:{m.get('StartLine','')}", "redacted")
+    except Exception as e:
+        print("skip trivy.json", e)
 
 # --- Gitleaks (REDACTED — Secret/Match never leave the raw file) ---
 gp = os.path.join(OUT, "gitleaks.json")
