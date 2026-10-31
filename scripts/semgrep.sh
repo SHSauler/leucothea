@@ -9,4 +9,4 @@ podman run --rm --name leucothea-semgrep \
   docker.io/semgrep/semgrep:latest \
   semgrep scan "${ARGS[@]}" --sarif --sarif-output /out/semgrep.sarif \
   --json --json-output /out/semgrep.json --metrics off \
-  --severity "${MIN_SEVERITY:-warning}" /src
+  --severity "${MIN_SEVERITY:-WARNING}" /src
