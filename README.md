@@ -25,7 +25,9 @@ make report       # findings.json, findings.sarif, SUMMARY.md, dashboard.html
 - Target is mounted `:ro` into every scanner. Nothing can write into it.
 - `new-run` records `git rev-parse HEAD`; refuses dirty trees unless `ALLOW_DIRTY=1`.
 - Gitleaks output can contain **live secrets** — it stays in the gitignored
-  `reports/` dir. Never paste it into issues, PRs, or chat.
+  `reports/` dir. Never paste it into issues, PRs, or chat. Test-fixture hits
+  (e.g. `*_test.*`) are expected noise: triage with `make report`, then track
+  decisions via `BASELINE=... make report` diffs.
 
 ## Layout
 
