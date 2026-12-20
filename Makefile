@@ -1,5 +1,7 @@
 ROOT := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
- -include $(ROOT)config.env
+# Per-job config (broker) overrides the harness-local config.env.
+CONFIG := $(if $(SCAN_JOB_CONFIG),$(SCAN_JOB_CONFIG),$(ROOT)config.env)
+-include $(CONFIG)
 export
 
 .PHONY: help setup new-run semgrep secrets deps lang iac image report clean
@@ -38,7 +40,7 @@ image:
 	bash $(ROOT)scripts/image.sh
 
 report:
-	bash -c 'set -a; . $(ROOT)config.env; set +a; python3 $(ROOT)scripts/report.py "$$OUT_DIR" $${BASELINE:+--baseline} $${BASELINE:-}'
+	bash -c 'set -a; . $(CONFIG); set +a; python3 $(ROOT)scripts/report.py "$$OUT_DIR" $${BASELINE:+--baseline} $${BASELINE:-}'
 
 triage:
 	python3 $(ROOT)scripts/report.py "$(OUT_DIR)"

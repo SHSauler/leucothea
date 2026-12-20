@@ -14,8 +14,9 @@ make new-run      # reports/<name>/<run-id>/ + run metadata (repo, ref)
 make semgrep      # multi-language SAST (auto + OWASP rulesets)
 make secrets      # Gitleaks over tree + history (see warning below)
 make deps         # OSV-Scanner over lockfiles (no NVD key needed)
-make lang         # gosec (Go) + bandit (Python), auto-detected
-make iac          # Checkov over Dockerfiles, K8s, compose, CI workflows
+make lang         # gosec (Go) + bandit (Python), manifest-dispatched;
+                  # other languages recorded in lang.coverage.json
+make iac          # Checkov over Dockerfiles, K8s, compose, CI, Terraform, Helm
 make image        # Trivy on IMAGE_REF (container CVEs + layer secrets)
 make report       # findings.json, findings.sarif, SUMMARY.md, dashboard.html
 ```
